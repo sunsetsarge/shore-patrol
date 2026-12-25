@@ -14,7 +14,9 @@ let weaponDefs = [];
  * @returns {void}
  */
 export function init(game, data) {
-  weaponDefs = data.weapons.weapons;
+  // Per-run copies: upgrades mutate weapon defs in place, so a restart must
+  // start from the pristine loaded data, not the previous run's upgraded stats.
+  weaponDefs = data.weapons.weapons.map(w => ({ ...w }));
   game.turret = Turret.createTurret(weaponDefs);
   game.projectiles = [];
   game.effects = []; // { kind:'muzzle'|'explosion'|'tracer', ...}
@@ -405,8 +407,9 @@ export function tryFire(game) {
 export function update(game, dt) {
   Turret.tickCooldowns(game.turret, dt);
 
-  // auto-fire while held
-  if (game.input.mouseDown) {
+  // auto-fire while held — but not while the upgrade panel is open: the click that
+  // opened it is still held, and would shoot the crate the panel belongs to.
+  if (game.input.mouseDown && !game.upgradePanel) {
     const weapon = Turret.activeWeapon(game.turret);
     if (weapon.fireMode === 'auto') {
       tryFire(game);

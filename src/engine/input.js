@@ -50,6 +50,16 @@ export function attachInput(canvas, inputState, onFirstGesture) {
     inputState.queue.push({ type: 'fireEnd' });
   });
 
+  // If focus is lost while the button is held (alt-tab, OS popup), the page never
+  // sees the mouseup, so the auto weapon would keep firing on return. Release it.
+  const releaseFire = () => {
+    if (!inputState.mouseDown) return;
+    inputState.mouseDown = false;
+    inputState.queue.push({ type: 'fireEnd' });
+  };
+  window.addEventListener('blur', releaseFire);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) releaseFire(); });
+
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
   canvas.addEventListener('wheel', (e) => {
@@ -70,10 +80,11 @@ export function attachInput(canvas, inputState, onFirstGesture) {
     } else if (e.key === 'Escape') {
       // Escape both pauses live play AND is the "No" answer on end-screen
       // retry prompts (victory/gameover) — harmless no-op wherever unused.
-      inputState.queue.push({ type: 'pause' });
+      // Ignore OS auto-repeat so a held key toggles pause once, not per repeat.
+      if (!e.repeat) inputState.queue.push({ type: 'pause' });
       inputState.queue.push({ type: 'confirmNo' });
     } else if (e.key === 'p' || e.key === 'P') {
-      inputState.queue.push({ type: 'pause' });
+      if (!e.repeat) inputState.queue.push({ type: 'pause' });
     } else if (e.key === 'm' || e.key === 'M') {
       inputState.queue.push({ type: 'menu' });
     } else if (e.key === 'y' || e.key === 'Y') {
